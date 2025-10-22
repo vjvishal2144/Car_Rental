@@ -1,0 +1,109 @@
+import datetime, random
+
+class User:
+    def __init__(self):
+        self.user_id = None
+        self.name = None
+
+    def create_account(self):
+        self.name = input("Enter your full name: ").strip()
+        if not self.name: return False
+        self.user_id = f"USR{random.randint(1000,9999)}"
+        print(f"✅ Account created! Name: {self.name}, User ID: {self.user_id}")
+        return True
+
+class Car:
+    def __init__(self, name, rate_hourly, rate_daily, rate_weekly):
+        self.name = name
+        self.rates = {'hourly': rate_hourly, 'daily': rate_daily, 'weekly': rate_weekly}
+
+class CarRental:
+    def __init__(self):
+        self.cars = {1: Car("Sedan",10,40,120), 2: Car("SUV",15,60,180), 3: Car("Hatchback",8,30,90)}
+        self.stock = {1:5,2:5,3:5}
+        self.rentals = {}
+
+    def display_cars(self):
+        print("\n--- Available Cars ---")
+        for k, c in self.cars.items():
+            print(f"{k}. {c.name} | Hourly:${c.rates['hourly']} | Daily:${c.rates['daily']} | Weekly:${c.rates['weekly']} | Stock:{self.stock[k]}")
+
+    def rent_car(self, car_choice, n, mode, user_id):
+        if car_choice not in self.cars or n<=0 or n>self.stock[car_choice]:
+            print("❌ Invalid selection or insufficient stock."); return None
+        self.stock[car_choice]-=n
+        car=self.cars[car_choice]
+        rental_time=datetime.datetime.now()
+        rate=car.rates[mode]
+        rental_id=f"RENT{random.randint(1000,9999)}"
+        self.rentals[rental_id]={'user':user_id,'car':car_choice,'n':n,'mode':mode,'time':rental_time}
+        print(f"\n✅ Rented {n} {car.name}(s) on {mode} basis at ${rate} per {mode}.")
+        print(f"Rental ID: {rental_id} | Estimated Bill: ${rate*n:.2f}")
+        return rental_id
+
+    def return_car(self, rental_id):
+        if rental_id not in self.rentals:
+            print("❌ Invalid Rental ID."); return
+        data=self.rentals.pop(rental_id)
+        car=self.cars[data['car']]
+        self.stock[data['car']]+=data['n']
+        t_diff=datetime.datetime.now()-data['time']
+        hours=t_diff.total_seconds()/3600
+        mode=data['mode']
+        if mode=="hourly": bill=hours*car.rates[mode]*data['n']
+        elif mode=="daily": bill=(hours/24)*car.rates[mode]*data['n']
+        else: bill=(hours/168)*car.rates[mode]*data['n']
+        print("\n=== 🧾 BILL ===")
+        print(f"User ID: {data['user']}")
+        print(f"Car: {car.name} | Quantity: {data['n']} | Mode: {mode.capitalize()}")
+        print(f"Rented At: {data['time'].strftime('%Y-%m-%d %H:%M:%S')}")
+        print(f"Returned At: {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+        print(f"Total Time: {str(t_diff).split('.')[0]} | Total Amount: ${bill:.2f}")
+        print("==================")
+
+class Customer:
+    def __init__(self):
+        self.active_rental_id = None
+
+    def rent(self, rental_obj, user_id):
+        rental_obj.display_cars()
+        try:
+            car=int(input("Select car (1-3): "))
+            mode_map={1:"hourly",2:"daily",3:"weekly"}
+            mode=int(input("Mode 1-Hourly 2-Daily 3-Weekly: "))
+            if mode not in mode_map: print("❌ Invalid mode."); return
+            n=int(input("Number of cars: "))
+            rid=rental_obj.rent_car(car,n,mode_map[mode],user_id)
+            if rid: self.active_rental_id=rid
+        except ValueError:
+            print("❌ Invalid input.")
+
+    def return_car(self,rental_obj):
+        if not self.active_rental_id:
+            print("💡 No active rental."); return
+        rid=input("Enter your Rental ID: ")
+        if rid==self.active_rental_id:
+            rental_obj.return_car(rid)
+            self.active_rental_id=None
+        else: print("❌ Rental ID mismatch.")
+
+class RentalSystem:
+    def __init__(self):
+        self.user=User()
+        self.rental=CarRental()
+        self.customer=Customer()
+
+    def run(self):
+        if not self.user.create_account(): return
+        while True:
+            print(f"\n👤 {self.user.name} (ID:{self.user.user_id})")
+            print("1. View Cars 2. Rent Car 3. Return Car 4. Exit")
+            ch=input("Choice: ")
+            if ch=='1': self.rental.display_cars()
+            elif ch=='2': self.customer.rent(self.rental,self.user.user_id)
+            elif ch=='3': self.customer.return_car(self.rental)
+            elif ch=='4': print("👋 Thank you!"); break
+            else: print("❌ Invalid choice.")
+
+if __name__=="__main__":
+    RentalSystem().run()
